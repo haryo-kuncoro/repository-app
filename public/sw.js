@@ -1,7 +1,7 @@
 /* E-Repository service worker.
  * Aman-by-design: HANYA aset statis /assets/ yang di-cache. Halaman HTML, JSON, unduhan berkas,
  * dan semua permintaan non-GET tidak pernah disimpan (data repositori tidak tersimpan offline). */
-const VERSION = 'rp-v1.4.0';
+const VERSION = 'rp-v1.5.0';
 const OFFLINE = 'offline';
 const scopePath = new URL(self.registration.scope).pathname;
 

@@ -9,7 +9,7 @@ Composer, maupun CDN. Cukup unggah lewat File Manager / FTP.
 
 | Area | Rincian |
 |---|---|
-| Berkas | Unggah, ubah, ganti berkas, hapus ke tempat sampah, pulihkan, hapus permanen, pratinjau PDF/gambar, unduh, hitung unduhan, checksum SHA-256 |
+| Berkas | Unggah, ubah, ganti berkas, hapus ke tempat sampah, pulihkan, hapus permanen, tampilan langsung tanpa unduh (PDF, gambar, TXT/CSV), unduh, hitung unduhan, checksum SHA-256 |
 | Pencarian | DataTables server-side (aman untuk ribuan berkas), saring per kategori / tahun / visibilitas |
 | Kategori | Skripsi, Akreditasi, Monev, Dokumen Penting (bawaan) — dapat ditambah/diubah |
 | Visibilitas | **Umum** (semua pengguna yang berhak) atau **Terbatas** (hanya pengunggah & pengelola) |
@@ -310,6 +310,7 @@ INSERT INTO permissions (name, label, group_name) VALUES ('settings.manage', 'Me
 Pastikan tipe kolom `id` sama dengan skema Anda (lihat `database/repository.sql`). Super Admin otomatis memiliki permission baru.
 
 ## Riwayat versi
+* **1.5.0** — tampilan berkas langsung tanpa unduh: viewer tertanam di halaman detail (gambar, PDF, TXT/CSV), tombol **Lihat** (tab baru) di detail & daftar berkas; berkas terkarantina tidak dapat ditampilkan.
 * **1.4.0** — migrasi database otomatis setelah upload versi baru (`UpgradeFilter`, `Upgrader`), kartu status & tombol di Pengaturan, sinkron permission aman.
 * **1.3.1** — favicon disamakan dengan ikon PWA (ICO multi-ukuran + PNG).
 * **1.3.0** — menu Pengaturan (sesi login, nama website, antivirus, keamanan, unggahan), PWA, mode gelap, akses pengguna per kategori (lihat/kelola/semua), deteksi ClamAV diperkuat untuk aaPanel + diagnosa (`repository:scan-check`, tombol *Uji ClamAV*), `repository:settings`.

@@ -34,7 +34,7 @@ class Repository extends BaseConfig
     public int $sessionMaxHours = 24;
 
     /** Versi aplikasi (dicatat di backup; backup dari versi lebih baru ditolak). */
-    public string $appVersion = '1.4.0';
+    public string $appVersion = '1.5.0';
 
     // ------------------------------------------------------------------
     // Backup & pemulihan

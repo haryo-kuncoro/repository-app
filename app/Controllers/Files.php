@@ -55,6 +55,7 @@ class Files extends BaseController
                 'uploader'      => $r['uploader_name'],
                 'created_at'    => $r['created_at'],
                 'can_download'  => $canDownload,
+                'previewable'   => $canDownload && isset(self::PREVIEW[$r['extension']]),
                 'can_edit'      => $this->canModifyRow($r, 'files.edit'),
                 'can_delete'    => $this->canModifyRow($r, 'files.delete'),
             ];
@@ -67,6 +68,16 @@ class Files extends BaseController
     // ------------------------------------------------------------------
     // Detail
     // ------------------------------------------------------------------
+    /** Jenis berkas yang dapat dilihat langsung di browser (ekstensi => Content-Type). */
+    private const PREVIEW = [
+        'pdf'  => 'application/pdf',
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png'  => 'image/png',
+        'txt'  => 'text/plain',
+        'csv'  => 'text/plain',
+    ];
+
     public function show(int $id)
     {
         $file = $this->accessible($id);
@@ -75,7 +86,8 @@ class Files extends BaseController
             'f'          => $file,
             'canEdit'    => $this->canModify($file, 'files.edit'),
             'canDelete'  => $this->canModify($file, 'files.delete'),
-            'canPreview' => can('files.download') && in_array($file['extension'], ['pdf', 'jpg', 'jpeg', 'png'], true),
+            'canPreview' => can('files.download') && isset(self::PREVIEW[$file['extension']]),
+            'quarantined' => $this->quarantined($file),
         ]);
     }
 
@@ -302,8 +314,8 @@ class Files extends BaseController
         if ($this->quarantined($file)) {
             return $this->flash('files/' . $id, 'error', 'Berkas ini ditandai berbahaya oleh pemindai dan diblokir. Hubungi administrator.');
         }
-        if (! in_array($file['extension'], ['pdf', 'jpg', 'jpeg', 'png'], true)) {
-            return $this->flash('files/' . $id, 'warning', 'Pratinjau hanya tersedia untuk PDF dan gambar.');
+        if (! isset(self::PREVIEW[$file['extension']])) {
+            return $this->flash('files/' . $id, 'warning', 'Tampilan langsung hanya tersedia untuk PDF, gambar, dan teks (TXT/CSV). Silakan unduh berkas ini.');
         }
         $path = $this->uploader->path($file['stored_name']);
         if ($path === null) {
@@ -312,10 +324,16 @@ class Files extends BaseController
 
         log_activity('file_preview', 'Melihat berkas #' . $id . ' "' . $file['title'] . '"');
 
-        $mime = $file['extension'] === 'pdf' ? 'application/pdf' : ($file['extension'] === 'png' ? 'image/png' : 'image/jpeg');
+        $ext  = $file['extension'];
+        $mime = self::PREVIEW[$ext];
         $resp = $this->response->download($path, null)->setFileName($this->downloadName($file))->inline();
-        $resp->setContentType($mime, '');
-        $resp->setHeader('Content-Security-Policy', "frame-ancestors 'none'");
+        $resp->setContentType($mime, $mime === 'text/plain' ? 'utf-8' : '');
+        // Hanya halaman aplikasi ini yang boleh membingkai tampilan (untuk viewer di halaman detail).
+        $resp->setHeader('X-Frame-Options', 'SAMEORIGIN');
+        $resp->setHeader('Content-Security-Policy', $ext === 'pdf'
+            ? "frame-ancestors 'self'"
+            : "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'");
+        $resp->setHeader('Cache-Control', 'private, no-store');
 
         return $resp;
     }

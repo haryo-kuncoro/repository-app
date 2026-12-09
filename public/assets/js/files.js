@@ -57,7 +57,10 @@
       { data: 'size_raw', className: 'text-nowrap', render: function (d, t, row) { return t === 'display' ? Repo.esc(row.size) : d; } },
       { data: 'created_at', className: 'text-nowrap', render: function (d, t) { return t === 'display' ? Repo.esc(fmtDate(d)) : d; } },
       { data: null, orderable: false, searchable: false, className: 'text-end text-nowrap', render: function (d, t, row) {
-        var h = '<a class="btn btn-sm btn-outline-secondary btn-icon" title="Detail" href="' + Repo.url('files/' + row.id) + '"><i class="bi bi-eye"></i></a> ';
+        var h = '<a class="btn btn-sm btn-outline-secondary btn-icon" title="Detail" href="' + Repo.url('files/' + row.id) + '"><i class="bi bi-info-circle"></i></a> ';
+        if (row.previewable) {
+          h += '<a class="btn btn-sm btn-outline-success btn-icon" title="Lihat (tanpa unduh)" target="_blank" rel="noopener" href="' + Repo.url('files/' + row.id + '/preview') + '"><i class="bi bi-eye"></i></a> ';
+        }
         if (row.can_download) {
           h += '<a class="btn btn-sm btn-outline-primary btn-icon" title="Unduh" href="' + Repo.url('files/' + row.id + '/download') + '"><i class="bi bi-download"></i></a> ';
         }

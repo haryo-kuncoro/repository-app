@@ -38,7 +38,9 @@ class SecurityHeaders implements FilterInterface
     public static function apply(ResponseInterface $response, bool $secure): void
     {
         $response->setHeader('X-Content-Type-Options', 'nosniff');
-        $response->setHeader('X-Frame-Options', 'DENY');
+        if (! $response->hasHeader('X-Frame-Options')) {
+            $response->setHeader('X-Frame-Options', 'DENY');
+        }
         $response->setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
         $response->setHeader('Cross-Origin-Opener-Policy', 'same-origin');
@@ -64,7 +66,7 @@ class SecurityHeaders implements FilterInterface
             'connect-src'     => ["'self'"],
             'manifest-src'    => ["'self'"],
             'worker-src'      => ["'self'"],
-            'frame-src'       => ["'none'"],
+            'frame-src'       => ["'self'"],
             'object-src'      => ["'none'"],
             'base-uri'        => ["'self'"],
             'form-action'     => ["'self'"],
