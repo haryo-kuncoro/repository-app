@@ -21,10 +21,10 @@ class AuthFilter implements FilterInterface
 
         if (! $auth->check()) {
             if ($request->isAJAX()) {
-                return service('response')->setStatusCode(401)->setJSON(['error' => 'Sesi berakhir. Silakan login kembali.']);
+                return service('response')->setStatusCode(401)->setJSON(['error' => $auth->expiredMessage() ?? 'Sesi berakhir. Silakan login kembali.']);
             }
 
-            return redirect()->to(site_url('login'))->with('warning', 'Silakan login terlebih dahulu.');
+            return redirect()->to(site_url('login'))->with('warning', $auth->expiredMessage() ?? 'Silakan login terlebih dahulu.');
         }
 
         $user = $auth->user();

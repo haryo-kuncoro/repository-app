@@ -14,7 +14,9 @@ class Auth
 
     private ?array $user        = null;
     private ?array $permissions = null;
+    private ?CategoryAccess $access = null;
     private bool $resolved      = false;
+    private ?string $expiredMessage = null;
 
     /** Tandai pengguna sebagai login (dipanggil setelah kredensial valid). */
     public function login(array $user): void
@@ -26,6 +28,7 @@ class Auth
             self::KEY   => (int) $user['id'],
             'auth_ua'   => $this->agentHash(),
             'auth_time' => time(),
+            'auth_last' => time(),
         ]);
 
         $this->reset();
@@ -39,7 +42,7 @@ class Auth
     public function logout(): void
     {
         $session = session();
-        $session->remove([self::KEY, 'auth_ua', 'auth_time']);
+        $session->remove([self::KEY, 'auth_ua', 'auth_time', 'auth_last']);
         $session->destroy();
         $this->reset();
     }
@@ -73,9 +76,21 @@ class Auth
             return null;
         }
 
+        // Batas tidak aktif & durasi sesi maksimum (menu Pengaturan > Sesi Login).
+        $cfg  = config(\Config\Repository::class);
+        $now  = time();
+        $last = (int) $session->get('auth_last');
+        $start = (int) $session->get('auth_time');
+        if ($last > 0 && ($now - $last) > $cfg->sessionIdleMinutes * 60) {
+            return $this->expire($session, 'Sesi berakhir karena tidak ada aktivitas selama ' . $cfg->sessionIdleMinutes . ' menit. Silakan login kembali.');
+        }
+        if ($cfg->sessionMaxHours > 0 && $start > 0 && ($now - $start) > $cfg->sessionMaxHours * 3600) {
+            return $this->expire($session, 'Durasi sesi maksimum (' . $cfg->sessionMaxHours . ' jam) telah habis. Silakan login kembali.');
+        }
+
         // Ikat sesi ke User-Agent: cookie yang dicuri & dipakai di browser lain ditolak.
         if (! hash_equals((string) $session->get('auth_ua'), $this->agentHash())) {
-            $session->remove([self::KEY, 'auth_ua', 'auth_time']);
+            $session->remove([self::KEY, 'auth_ua', 'auth_time', 'auth_last']);
 
             return null;
         }
@@ -87,14 +102,34 @@ class Auth
             ->get()->getRowArray();
 
         if ($row === null || (int) $row['is_active'] !== 1) {
-            $session->remove([self::KEY, 'auth_ua', 'auth_time']);
+            $session->remove([self::KEY, 'auth_ua', 'auth_time', 'auth_last']);
 
             return null;
+        }
+
+        if ($now - $last >= 30) { // hindari tulis sesi berlebihan
+            $session->set('auth_last', $now);
         }
 
         unset($row['password_hash']); // tidak perlu beredar di seluruh aplikasi
 
         return $this->user = $row;
+    }
+
+    private function expire(\CodeIgniter\Session\Session $session, string $message): null
+    {
+        $session->remove([self::KEY, 'auth_ua', 'auth_time', 'auth_last']);
+        $this->expiredMessage = $message;
+
+        return null;
+    }
+
+    /** Pesan bila sesi baru saja berakhir (tidak aktif / melewati durasi maksimum), selain itu null. */
+    public function expiredMessage(): ?string
+    {
+        $this->user();
+
+        return $this->expiredMessage;
     }
 
     public function isSuperadmin(): bool
@@ -122,6 +157,12 @@ class Auth
         }
 
         return $this->permissions = array_column($builder->get()->getResultArray(), 'name');
+    }
+
+    /** Pembatasan kategori untuk pengguna yang sedang login. */
+    public function access(): CategoryAccess
+    {
+        return $this->access ??= new CategoryAccess($this->user(), $this->isSuperadmin());
     }
 
     /** True bila pengguna punya SALAH SATU permission yang diminta. */
@@ -154,6 +195,7 @@ class Auth
     {
         $this->user        = null;
         $this->permissions = null;
+        $this->access      = null;
         $this->resolved    = false;
     }
 

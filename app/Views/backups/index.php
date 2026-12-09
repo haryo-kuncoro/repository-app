@@ -106,7 +106,7 @@ $typeLabel = ['manual' => ['Manual', 'badge-soft-teal'], 'auto' => ['Otomatis', 
         <div class="mb-3"><label class="form-label" for="restore-password">Password Anda <span class="text-danger">*</span></label><input class="form-control" type="password" id="restore-password" name="password" autocomplete="current-password" required></div>
         <div class="mb-0"><label class="form-label" for="restore-confirm">Ketik <code>PULIHKAN</code> untuk melanjutkan <span class="text-danger">*</span></label><input class="form-control" id="restore-confirm" name="confirm_text" autocomplete="off" required pattern="PULIHKAN"></div>
     </div>
-    <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Batal</button><button class="btn btn-danger" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Pulihkan sekarang</button></div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Batal</button><button class="btn btn-danger" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Pulihkan sekarang</button></div>
 </form></div></div>
 <?php endif; ?>
 <?= $this->endSection() ?>

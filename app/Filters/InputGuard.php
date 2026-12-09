@@ -16,8 +16,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  */
 class InputGuard implements FilterInterface
 {
-    /** Kunci POST yang boleh berupa array (daftar ID hak akses). */
-    private const POST_ARRAYS = ['permissions'];
+    /** Kunci POST yang boleh berupa array (daftar ID hak akses, akses kategori per pengguna, ekstensi berkas). */
+    private const POST_ARRAYS = ['permissions', 'cat_access', 'allowedExtensions'];
 
     /** Endpoint GET DataTables dan kunci array yang sah. */
     private const GET_ARRAYS = [

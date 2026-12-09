@@ -4,7 +4,7 @@
 <?= view('partials/page_head', ['title' => 'Pengguna', 'subtitle' => 'Kelola akun dan peran pengguna.', 'actions' => '<a class="btn btn-primary" href="' . site_url('users/create') . '"><i class="bi bi-person-plus me-1"></i>Tambah Pengguna</a>']) ?>
 <div class="card"><div class="card-body"><div class="table-responsive-wrap">
 <table class="table table-hover datatable w-100">
-    <thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Peran</th><th>Berkas</th><th>Login Terakhir</th><th>Status</th><th class="text-end no-sort">Aksi</th></tr></thead>
+    <thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Peran</th><th>Kategori</th><th>Berkas</th><th>Login Terakhir</th><th>Status</th><th class="text-end no-sort">Aksi</th></tr></thead>
     <tbody>
     <?php $meId = (int) service('auth')->id(); foreach ($rows as $r): if ($r['role_slug'] === 'superadmin' && ! service('auth')->isSuperadmin()) { continue; } ?>
         <tr>
@@ -12,6 +12,7 @@
             <td><?= esc($r['username']) ?></td>
             <td class="text-muted"><?= esc($r['email']) ?></td>
             <td><span class="badge badge-soft"><?= esc($r['role_name']) ?></span></td>
+            <td><?= ($r['category_scope'] ?? 'all') === 'restricted' && $r['role_slug'] !== 'superadmin' ? '<span class="badge badge-soft-gray">' . (int) $r['cat_count'] . ' kategori</span>' : '<span class="badge badge-soft-teal">Semua</span>' ?></td>
             <td><?= (int) $r['file_count'] ?></td>
             <td class="small text-muted"><?= esc($r['last_login_at'] ?? '—') ?></td>
             <td><?= (int) $r['is_active'] === 1 ? '<span class="badge badge-soft-teal">Aktif</span>' : '<span class="badge badge-soft-gray">Nonaktif</span>' ?></td>

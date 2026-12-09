@@ -31,6 +31,7 @@ class Rbac extends BaseConfig
         'roles.manage'     => ['Mengelola peran & hak akses', 'Administrasi'],
         'logs.view'        => ['Melihat log aktivitas', 'Administrasi'],
         'backup.manage'    => ['Membuat, mengunduh, mengunggah & menghapus backup (berisi seluruh data & berkas — sangat sensitif)', 'Administrasi'],
+        'settings.manage'  => ['Mengubah pengaturan aplikasi (sesi, keamanan, antivirus, dll.)', 'Administrasi'],
         'backup.restore'   => ['Memulihkan data dari backup (MENGGANTI seluruh database & berkas)', 'Administrasi'],
     ];
 

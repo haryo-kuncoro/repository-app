@@ -67,6 +67,14 @@ ServerSignature Off
     php_flag display_errors off
 </IfModule>
 
+# Service worker & manifest PWA: selalu cek versi terbaru
+<IfModule mod_headers.c>
+    <FilesMatch "^sw\.js$">
+        Header set Cache-Control "no-cache, max-age=0"
+        Header set Service-Worker-Allowed "/"
+    </FilesMatch>
+</IfModule>
+
 # Cache aset statis (css/js/font) — URL aset sudah memakai ?v=filemtime
 <IfModule mod_expires.c>
     ExpiresActive On

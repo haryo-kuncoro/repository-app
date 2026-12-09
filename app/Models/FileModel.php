@@ -33,13 +33,17 @@ class FileModel extends Model
     private function base(int $userId, bool $manageAll, bool $trashed = false): BaseBuilder
     {
         $b = $this->db->table('files f')
-            ->select('f.id, f.title, f.author, f.doc_year, f.original_name, f.extension, f.file_size, f.visibility, f.uploaded_by, f.created_at, f.deleted_at, c.name AS category_name, u.name AS uploader_name')
+            ->select('f.id, f.category_id, f.title, f.author, f.doc_year, f.original_name, f.extension, f.file_size, f.visibility, f.uploaded_by, f.created_at, f.deleted_at, c.name AS category_name, u.name AS uploader_name')
             ->join('categories c', 'c.id = f.category_id', 'left')
             ->join('users u', 'u.id = f.uploaded_by', 'left');
 
         $trashed ? $b->where('f.deleted_at IS NOT NULL', null, false) : $b->where('f.deleted_at', null);
 
-        if (! $manageAll) {
+        $acl = service('auth')->access();
+        if ($acl->restricted()) {
+            // Pengguna dibatasi kategori: aturan kategori menggantikan files.manage_all.
+            $acl->restrict($b, $userId, 'f', true);
+        } elseif (! $manageAll) {
             $b->groupStart()->where('f.visibility', 'umum')->orWhere('f.uploaded_by', $userId)->groupEnd();
         }
 
@@ -123,7 +127,17 @@ class FileModel extends Model
     /** Daftar berkas di tempat sampah. */
     public function trashed(): array
     {
-        return $this->base(0, true, true)->orderBy('f.deleted_at', 'DESC')->limit(1000)->get()->getResultArray();
+        $b   = $this->db->table('files f')
+            ->select('f.id, f.title, f.author, f.doc_year, f.original_name, f.extension, f.file_size, f.visibility, f.uploaded_by, f.created_at, f.deleted_at, c.name AS category_name, u.name AS uploader_name')
+            ->join('categories c', 'c.id = f.category_id', 'left')
+            ->join('users u', 'u.id = f.uploaded_by', 'left')
+            ->where('f.deleted_at IS NOT NULL', null, false);
+        $acl = service('auth')->access();
+        if ($acl->restricted()) { // hanya kategori yang boleh dikelola
+            $acl->manageIds() === [] ? $b->where('1 = 0', null, false) : $b->whereIn('f.category_id', $acl->manageIds());
+        }
+
+        return $b->orderBy('f.deleted_at', 'DESC')->limit(1000)->get()->getResultArray();
     }
 
     /** Daftar tahun yang tersedia (untuk filter). */
@@ -131,7 +145,10 @@ class FileModel extends Model
     {
         $b = $this->db->table('files f')->select('f.doc_year')->distinct()
             ->where('f.deleted_at', null)->where('f.doc_year IS NOT NULL', null, false);
-        if (! $manageAll) {
+        $acl = service('auth')->access();
+        if ($acl->restricted()) {
+            $acl->restrict($b, $userId, 'f', true);
+        } elseif (! $manageAll) {
             $b->groupStart()->where('f.visibility', 'umum')->orWhere('f.uploaded_by', $userId)->groupEnd();
         }
 

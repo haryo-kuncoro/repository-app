@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\CategoryModel;
 use App\Models\RoleModel;
 use App\Models\UserModel;
 
@@ -24,7 +25,7 @@ class Users extends BaseController
 
     public function create()
     {
-        return view('users/form', ['u' => null, 'roles' => $this->roles->assignable(service('auth')->isSuperadmin())]);
+        return view('users/form', ['u' => null, 'roles' => $this->roles->assignable(service('auth')->isSuperadmin()), 'categories' => (new CategoryModel())->active(), 'access' => []]);
     }
 
     public function store()
@@ -48,11 +49,16 @@ class Users extends BaseController
         if (! isset($errors['role_id']) && ! $this->roleAllowed($roleId)) {
             $errors['role_id'] = 'Anda tidak berhak memberikan peran ini.';
         }
+        [$scope, $access, $accessError] = $this->parseAccess();
+        if ($accessError !== null) {
+            $errors['category_scope'] = $accessError;
+        }
         if ($errors !== []) {
             return $this->fail('users/create', $errors);
         }
 
         $id = $this->users->insert([
+            'category_scope'       => $scope,
             'role_id'              => $roleId,
             'name'                 => trim((string) $this->request->getPost('name')),
             'username'             => trim((string) $this->request->getPost('username')),
@@ -63,7 +69,8 @@ class Users extends BaseController
             'password_changed_at'  => date('Y-m-d H:i:s'),
         ], true);
 
-        log_activity('user_create', 'Menambah pengguna #' . $id . ' "' . trim((string) $this->request->getPost('username')) . '"');
+        $this->saveAccess((int) $id, $scope, $access);
+        log_activity('user_create', 'Menambah pengguna #' . $id . ' "' . trim((string) $this->request->getPost('username')) . '" (akses kategori: ' . $this->accessSummary($scope, $access) . ')');
 
         return $this->flash('users', 'success', 'Pengguna ditambahkan.');
     }
@@ -72,7 +79,9 @@ class Users extends BaseController
     {
         $u = $this->target($id);
 
-        return view('users/form', ['u' => $u, 'roles' => $this->roles->assignable(service('auth')->isSuperadmin())]);
+        $access = array_column(db_connect()->table('user_category_access')->where('user_id', $id)->get()->getResultArray(), 'level', 'category_id');
+
+        return view('users/form', ['u' => $u, 'roles' => $this->roles->assignable(service('auth')->isSuperadmin()), 'categories' => (new CategoryModel())->active(), 'access' => $access]);
     }
 
     public function update(int $id)
@@ -117,11 +126,22 @@ class Users extends BaseController
             }
         }
 
+        // Pembatasan kategori: tidak untuk diri sendiri (cegah mengunci diri), tidak berlaku untuk Super Admin.
+        $scope = (string) $u['category_scope'];
+        $access = null;
+        if (! $self && $u['role_slug'] !== 'superadmin') {
+            [$scope, $access, $accessError] = $this->parseAccess();
+            if ($accessError !== null) {
+                $errors['category_scope'] = $accessError;
+            }
+        }
+
         if ($errors !== []) {
             return $this->fail('users/' . $id . '/edit', $errors);
         }
 
         $data += [
+            'category_scope' => $scope,
             'role_id'   => $roleId,
             'name'      => trim((string) $this->request->getPost('name')),
             'username'  => trim((string) $this->request->getPost('username')),
@@ -133,7 +153,10 @@ class Users extends BaseController
         }
 
         $this->users->update($id, $data);
-        log_activity('user_update', 'Mengubah pengguna #' . $id . ' "' . $data['username'] . '"' . ($password !== '' ? ' (password direset)' : ''));
+        if ($access !== null) {
+            $this->saveAccess($id, $scope, $access);
+        }
+        log_activity('user_update', 'Mengubah pengguna #' . $id . ' "' . $data['username'] . '"' . ($password !== '' ? ' (password direset)' : '') . ($access !== null ? ' (akses kategori: ' . $this->accessSummary($scope, $access) . ')' : ''));
 
         return $this->flash('users', 'success', 'Pengguna diperbarui.');
     }
@@ -174,6 +197,53 @@ class Users extends BaseController
         return $u;
     }
 
+    /**
+     * @return array{0: string, 1: array<int,string>, 2: ?string} [scope, category_id => level, error]
+     */
+    private function parseAccess(): array
+    {
+        $scope = (string) $this->request->getPost('category_scope') === 'restricted' ? 'restricted' : 'all';
+        if ($scope === 'all') {
+            return ['all', [], null];
+        }
+
+        $valid  = array_column((new CategoryModel())->findAll(), 'id');
+        $raw    = $this->request->getPost('cat_access');
+        $access = [];
+        foreach (is_array($raw) ? $raw : [] as $cid => $level) {
+            if (is_string($level) && in_array($level, ['view', 'manage'], true) && in_array((int) $cid, array_map('intval', $valid), true)) {
+                $access[(int) $cid] = $level;
+            }
+        }
+
+        return $access === []
+            ? ['restricted', [], 'Pilih minimal satu kategori (Lihat saja / Kelola) untuk pengguna yang dibatasi, atau pilih "Semua kategori".']
+            : ['restricted', $access, null];
+    }
+
+    /** @param array<int,string> $access */
+    private function saveAccess(int $userId, string $scope, array $access): void
+    {
+        $db = db_connect();
+        $db->table('user_category_access')->where('user_id', $userId)->delete();
+        if ($scope === 'restricted') {
+            foreach ($access as $cid => $level) {
+                $db->table('user_category_access')->insert(['user_id' => $userId, 'category_id' => $cid, 'level' => $level]);
+            }
+        }
+    }
+
+    /** @param array<int,string> $access */
+    private function accessSummary(string $scope, array $access): string
+    {
+        if ($scope !== 'restricted') {
+            return 'semua';
+        }
+        $m = count(array_filter($access, static fn ($l) => $l === 'manage'));
+
+        return count($access) . ' kategori (' . $m . ' kelola, ' . (count($access) - $m) . ' lihat)';
+    }
+
     private function roleAllowed(int $roleId): bool
     {
         $role = $this->roles->find($roleId);
@@ -185,6 +255,6 @@ class Users extends BaseController
     {
         return redirect()->to(site_url($to))
             ->with('errors', $errors)
-            ->with('old', $this->request->getPost(['name', 'username', 'email', 'role_id', 'is_active', 'must_change_password']) + ['_posted' => 1]);
+            ->with('old', $this->request->getPost(['name', 'username', 'email', 'role_id', 'is_active', 'must_change_password', 'category_scope', 'cat_access']) + ['_posted' => 1]);
     }
 }

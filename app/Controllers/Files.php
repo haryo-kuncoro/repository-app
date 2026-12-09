@@ -27,7 +27,7 @@ class Files extends BaseController
         $me = $this->me();
 
         return view('files/index', [
-            'categories' => (new CategoryModel())->active(),
+            'categories' => $this->viewableCategories(),
             'years'      => $this->files->years((int) $me['id'], can('files.manage_all')),
         ]);
     }
@@ -42,7 +42,6 @@ class Files extends BaseController
         $canDownload = can('files.download');
         $rows        = [];
         foreach ($result['data'] as $r) {
-            $own    = (int) $r['uploaded_by'] === (int) $me['id'];
             $rows[] = [
                 'id'            => (int) $r['id'],
                 'title'         => $r['title'],
@@ -56,8 +55,8 @@ class Files extends BaseController
                 'uploader'      => $r['uploader_name'],
                 'created_at'    => $r['created_at'],
                 'can_download'  => $canDownload,
-                'can_edit'      => $manageAll || ($own && can('files.edit')),
-                'can_delete'    => $manageAll || ($own && can('files.delete')),
+                'can_edit'      => $this->canModifyRow($r, 'files.edit'),
+                'can_delete'    => $this->canModifyRow($r, 'files.delete'),
             ];
         }
         $result['data'] = $rows;
@@ -85,9 +84,13 @@ class Files extends BaseController
     // ------------------------------------------------------------------
     public function create()
     {
+        if (service('auth')->access()->restricted() && $this->manageableCategories() === []) {
+            return $this->flash('files', 'error', 'Akses Anda dibatasi: tidak ada kategori yang boleh Anda isi dengan berkas baru.');
+        }
+
         return view('files/form', [
             'f'          => null,
-            'categories' => (new CategoryModel())->active(),
+            'categories' => $this->manageableCategories(),
             'scanner'    => (new VirusScanner())->describe(),
         ]);
     }
@@ -98,6 +101,9 @@ class Files extends BaseController
 
         if (($errors = $this->validateMeta()) !== []) {
             return $this->failForm('files/create', $errors);
+        }
+        if (! service('auth')->access()->canManageCategory((int) $this->request->getPost('category_id'))) {
+            return $this->failForm('files/create', ['category_id' => 'Anda tidak berhak mengunggah ke kategori ini.']);
         }
 
         $up = $this->uploader->store($this->request->getFile('file'));
@@ -134,7 +140,7 @@ class Files extends BaseController
 
         return view('files/form', [
             'f'          => $file,
-            'categories' => (new CategoryModel())->active(),
+            'categories' => $this->manageableCategories($file),
             'scanner'    => (new VirusScanner())->describe(),
         ]);
     }
@@ -146,6 +152,10 @@ class Files extends BaseController
 
         if (($errors = $this->validateMeta()) !== []) {
             return $this->failForm('files/' . $id . '/edit', $errors);
+        }
+        $acl = service('auth')->access();
+        if (! $acl->canManageCategory((int) $this->request->getPost('category_id'))) {
+            return $this->failForm('files/' . $id . '/edit', ['category_id' => 'Anda tidak berhak memindahkan berkas ke kategori ini.']);
         }
 
         $row    = $this->metaFromPost();
@@ -209,6 +219,7 @@ class Files extends BaseController
             $this->notFound();
         }
 
+        $this->requireCategoryManage($file);
         db_connect()->table('files')->where('id', $id)->update(['deleted_at' => null]);
         log_activity('file_restore', 'Memulihkan berkas #' . $id . ' "' . $file['title'] . '"');
 
@@ -222,6 +233,7 @@ class Files extends BaseController
             $this->notFound();
         }
 
+        $this->requireCategoryManage($file);
         db_connect()->table('files')->where('id', $id)->delete();
         $this->uploader->delete($file['stored_name']);
         log_activity('file_purge', 'Menghapus permanen berkas #' . $id . ' "' . $file['title'] . '"');
@@ -234,7 +246,8 @@ class Files extends BaseController
     // ------------------------------------------------------------------
     public function rescan(int $id)
     {
-        $file = $this->files->detail($id) ?? $this->notFound();
+        $file = $this->accessible($id);
+        $this->requireCategoryManage($file);
         $path = $this->uploader->path($file['stored_name']);
         if ($path === null) {
             return $this->flash('files/' . $id, 'error', 'Berkas fisik tidak ditemukan di server.');
@@ -319,8 +332,13 @@ class Files extends BaseController
             $this->notFound();
         }
 
-        $me = $this->me();
-        if ($file['visibility'] === 'terbatas' && (int) $file['uploaded_by'] !== (int) $me['id'] && ! can('files.manage_all')) {
+        $me  = $this->me();
+        $acl = service('auth')->access();
+        if ($acl->restricted()) {
+            if (! $acl->canViewFile($file, (int) $me['id'])) {
+                $this->notFound();
+            }
+        } elseif ($file['visibility'] === 'terbatas' && (int) $file['uploaded_by'] !== (int) $me['id'] && ! can('files.manage_all')) {
             $this->notFound();
         }
 
@@ -333,8 +351,51 @@ class Files extends BaseController
         return in_array($file['scan_status'] ?? 'unscanned', ['infected', 'blocked'], true);
     }
 
+    /** Aturan ubah/hapus: pengguna terbatas kategori -> level "kelola" kategori + izin peran. */
+    private function canModifyRow(array $file, string $permission): bool
+    {
+        return $this->canModify($file, $permission);
+    }
+
+    /** Kategori yang boleh dipilih saat mengunggah/mengubah (untuk pengguna terbatas: level kelola). */
+    private function manageableCategories(?array $current = null): array
+    {
+        $all = (new CategoryModel())->active();
+        $acl = service('auth')->access();
+        if (! $acl->restricted()) {
+            return $all;
+        }
+        $ids = $acl->manageIds();
+
+        return array_values(array_filter($all, static fn ($c) => in_array((int) $c['id'], $ids, true)));
+    }
+
+    /** Kategori yang boleh dilihat (untuk filter daftar). */
+    private function viewableCategories(): array
+    {
+        $all = (new CategoryModel())->active();
+        $acl = service('auth')->access();
+        if (! $acl->restricted()) {
+            return $all;
+        }
+        $ids = $acl->viewIds();
+
+        return array_values(array_filter($all, static fn ($c) => in_array((int) $c['id'], $ids, true)));
+    }
+
+    private function requireCategoryManage(array $file): void
+    {
+        if (! service('auth')->access()->canManageCategory((int) $file['category_id'])) {
+            $this->notFound();
+        }
+    }
+
     private function canModify(array $file, string $permission): bool
     {
+        $acl = service('auth')->access();
+        if ($acl->restricted()) {
+            return $acl->canManageCategory((int) $file['category_id']) && can($permission);
+        }
         if (can('files.manage_all')) {
             return true;
         }

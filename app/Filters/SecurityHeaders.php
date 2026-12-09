@@ -62,6 +62,8 @@ class SecurityHeaders implements FilterInterface
             'img-src'         => ["'self'", 'data:'],
             'font-src'        => ["'self'"],
             'connect-src'     => ["'self'"],
+            'manifest-src'    => ["'self'"],
+            'worker-src'      => ["'self'"],
             'frame-src'       => ["'none'"],
             'object-src'      => ["'none'"],
             'base-uri'        => ["'self'"],

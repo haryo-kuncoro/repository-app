@@ -17,6 +17,9 @@ Composer, maupun CDN. Cukup unggah lewat File Manager / FTP.
 | Keamanan login | Throttle anti brute-force 3 lapis, captcha ceklis "Saya bukan robot", honeypot, wajib ganti password awal |
 | Audit | Log aktivitas (login, gagal login, unggah, unduh, ubah, hapus, akses ditolak, virus diblokir) |
 | Pemindai virus | Setiap unggahan dipindai sebelum disimpan: **ClamAV** (bila tersedia) + pemindai heuristik bawaan PHP. Berkas berbahaya ditolak, bisa dipindai ulang, dan yang terdeteksi belakangan dikarantina (tidak bisa diunduh) |
+| Pengaturan | Menu **Pengaturan** (Super Admin): nama website/subjudul/institusi, tema bawaan, PWA, sesi login (batas tidak aktif & durasi maksimum), throttle & captcha, panjang password, batas & jenis berkas, mode antivirus + uji koneksi ClamAV, jumlah backup otomatis. Disimpan di tabel `settings`, divalidasi ketat |
+| PWA & mode gelap | Dapat dipasang di layar utama (manifest + service worker; hanya aset statis di-cache, data tidak pernah disimpan offline). Tema Terang / Gelap / Otomatis, dipilih per pengguna |
+| Akses per kategori | Pengguna dapat dibatasi ke kategori tertentu: **hanya melihat** atau **mengelola** per kategori, atau akses **semua** kategori (Pengguna → Ubah) |
 | Backup & pulihkan | Backup **database + seluruh berkas** dalam satu ZIP (terverifikasi SHA-256), unduh, unggah, pulihkan dengan konfirmasi password, backup pengaman otomatis + rollback, perintah `spark` untuk cron |
 
 ## Persyaratan hosting
@@ -245,6 +248,21 @@ public/                     document root (index.php, .htaccess, assets/)
 writable/                   logs, session, cache, uploads (di luar web root pada Opsi A/B)
 ```
 
+## Pengaturan, PWA, mode gelap
+
+* Menu **Pengaturan** (permission `settings.manage`, bawaan hanya Super Admin). Nilai yang disimpan di database **menimpa** nilai `.env`/kode; tombol *Kembalikan ke Bawaan* menghapusnya. Secret key captcha tidak pernah ditampilkan kembali (kosongkan = pertahankan).
+* **Terkunci karena salah isi pengaturan** (mis. kunci captcha salah): `php spark repository:settings reset` (atau satu kunci: `reset captchaDriver`); tanpa SSH: phpMyAdmin → `DELETE FROM settings;`.
+* **Sesi login**: *batas tidak aktif* (5–1440 menit) dan *durasi maksimum* (0 = tanpa batas). Berlaku pada permintaan berikutnya.
+* **PWA** memerlukan **HTTPS** (kecuali `localhost`). Setelah aktif, browser menawarkan "Pasang aplikasi". Dinonaktifkan dari Pengaturan → service worker & cache otomatis dibersihkan. Halaman, JSON, dan unduhan **tidak pernah** di-cache (aman untuk data sensitif); saat offline hanya tampil halaman "tidak ada koneksi".
+* **Mode gelap**: tombol tema di bilah atas (dan di halaman login). Pilihan tersimpan di browser; tema bawaan diatur di Pengaturan.
+* **Akses per kategori**: Pengguna → Ubah → *Akses kategori*. Pengguna terbatas hanya melihat berkas **umum** + miliknya sendiri pada kategori *lihat*; pada kategori *kelola* melihat semua berkas (termasuk "terbatas"). Unggah/ubah/hapus tetap mensyaratkan hak peran (`files.create/edit/delete`). Super Admin dan akun sendiri tidak dapat dibatasi.
+
+## Server aaPanel / Nginx
+
+* Atur **Site directory → Running directory = `/public`**. Rewrite Nginx (aaPanel → Site → *URL rewrite*): `location / { try_files $uri $uri/ /index.php?$query_string; }`
+* Pemindai ClamAV di aaPanel: instal ClamAV (aaPanel *App Store*/ `apt install clamav clamav-daemon`), **jalankan `freshclam`** (tanpa database virus ClamAV dianggap tidak tersedia), pastikan **clamd berjalan** (`systemctl status clamav-daemon`). Bila PHP tidak bisa membuka socket (izin/`open_basedir`), aktifkan di `clamd.conf`: `TCPSocket 3310` + `TCPAddr 127.0.0.1` (lalu restart), atau `LocalSocketMode 666`. Fungsi `proc_open` dan `stream_socket_client` tidak boleh ada di *disable_functions* (aaPanel → PHP → *Disabled functions*). `StreamMaxLength` clamd ≥ batas unggah.
+* Uji: menu **Pengaturan → Antivirus → Uji ClamAV**, atau `php spark repository:scan-check` (menampilkan langkah deteksi, uji EICAR, dan saran perbaikan).
+
 ## Pemecahan masalah
 
 | Gejala | Solusi |
@@ -271,7 +289,19 @@ INSERT INTO permissions (name, label, group_name) VALUES
 ```
 Super Admin otomatis memiliki keduanya.
 
+### Upgrade dari 1.2.x ke 1.3.0
+Timpa berkas (kecuali `.env`), jalankan `php spark migrate` (tabel `settings`, `user_category_access`, kolom `users.category_scope`) lalu `php spark db:seed InitialSeeder` untuk permission baru. Tanpa SSH, impor lewat phpMyAdmin:
+```sql
+CREATE TABLE settings (k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL, updated_by INT UNSIGNED NULL, updated_at DATETIME NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+ALTER TABLE users ADD COLUMN category_scope VARCHAR(12) NOT NULL DEFAULT 'all' AFTER role_id;
+CREATE TABLE user_category_access (user_id INT UNSIGNED NOT NULL, category_id INT UNSIGNED NOT NULL, level VARCHAR(10) NOT NULL DEFAULT 'view', PRIMARY KEY (user_id, category_id), FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO permissions (name, label, group_name) VALUES ('settings.manage', 'Mengubah pengaturan aplikasi (sesi, keamanan, antivirus, tampilan)', 'Administrasi');
+```
+Pastikan tipe kolom `id` sama dengan skema Anda (lihat `database/repository.sql`). Super Admin otomatis memiliki permission baru.
+
 ## Riwayat versi
+* **1.3.1** — favicon disamakan dengan ikon PWA (ICO multi-ukuran + PNG).
+* **1.3.0** — menu Pengaturan (sesi login, nama website, antivirus, keamanan, unggahan), PWA, mode gelap, akses pengguna per kategori (lihat/kelola/semua), deteksi ClamAV diperkuat untuk aaPanel + diagnosa (`repository:scan-check`, tombol *Uji ClamAV*), `repository:settings`.
 * **1.2.0** — backup & pulihkan database + berkas (UI, cron `repository:backup`, `repository:restore`), backup pengaman + rollback otomatis, permission `backup.manage` & `backup.restore`.
 * **1.1.0** — pemindai virus (ClamAV + heuristik), karantina & pindai ulang, `repository:scan`, `repository:unlock`, `InputGuard`, header keamanan di semua respons, perbaikan nama berkas `x.pdf.pdf` dan penolakan keliru nama dasar seperti `js.pdf`.
 * **1.0.0** — rilis awal.

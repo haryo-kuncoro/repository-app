@@ -33,3 +33,17 @@
     $('input[type=checkbox][data-group="' + group + '"]:not(:disabled)').prop('checked', on);
   });
 })(jQuery);
+
+// Form pengguna: tampilkan tabel akses kategori hanya bila "Hanya kategori tertentu".
+(function () {
+  'use strict';
+  var radios = document.querySelectorAll('input[name="category_scope"]');
+  var box = document.getElementById('cat-access');
+  if (!radios.length || !box) { return; }
+  var sync = function () {
+    var r = document.querySelector('input[name="category_scope"]:checked');
+    box.classList.toggle('d-none', !r || r.value !== 'restricted');
+  };
+  radios.forEach(function (el) { el.addEventListener('change', sync); });
+  sync();
+})();

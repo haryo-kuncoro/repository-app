@@ -7,6 +7,10 @@ use CodeIgniter\Router\RouteCollection;
 // Auto-routing dimatikan (lihat Config\Routing). Semua route didefinisikan eksplisit.
 $routes->get('/', 'Auth::index');
 
+// PWA (publik, tanpa data sensitif)
+$routes->get('manifest.webmanifest', 'Pwa::manifest');
+$routes->get('offline', 'Pwa::offline');
+
 // --- Tamu ----------------------------------------------------------------
 $routes->group('', ['filter' => 'guest'], static function (RouteCollection $routes): void {
     $routes->get('login', 'Auth::login');
@@ -67,6 +71,12 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     // Log aktivitas
     $routes->get('logs', 'Logs::index', ['filter' => 'perm:logs.view']);
     $routes->get('logs/data', 'Logs::data', ['filter' => 'perm:logs.view']);
+
+    // Pengaturan aplikasi
+    $routes->get('settings', 'Settings::index', ['filter' => 'perm:settings.manage']);
+    $routes->post('settings', 'Settings::save', ['filter' => 'perm:settings.manage']);
+    $routes->post('settings/reset', 'Settings::reset', ['filter' => 'perm:settings.manage']);
+    $routes->post('settings/clamav-test', 'Settings::clamavTest', ['filter' => 'perm:settings.manage']);
 
     // Backup & pemulihan
     $routes->get('backups', 'Backups::index', ['filter' => 'perm:backup.manage,backup.restore']);

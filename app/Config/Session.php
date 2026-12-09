@@ -43,6 +43,13 @@ class Session extends BaseConfig
      */
     public int $expiration = 7200;
 
+    public function __construct()
+    {
+        parent::__construct();
+        // Masa hidup sesi mengikuti pengaturan "batas tidak aktif" (menu Pengaturan).
+        $this->expiration = max(300, (int) config(Repository::class)->sessionIdleMinutes * 60);
+    }
+
     /**
      * --------------------------------------------------------------------------
      * Session Save Path

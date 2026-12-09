@@ -14,7 +14,10 @@ class Dashboard extends BaseController
         // Berkas yang boleh dilihat pengguna ini.
         $visible = function () use ($db, $user, $manageAll) {
             $b = $db->table('files f')->where('f.deleted_at', null);
-            if (! $manageAll) {
+            $acl = service('auth')->access();
+            if ($acl->restricted()) {
+                $acl->restrict($b, (int) $user['id'], 'f', true);
+            } elseif (! $manageAll) {
                 $b->groupStart()->where('f.visibility', 'umum')->orWhere('f.uploaded_by', (int) $user['id'])->groupEnd();
             }
 
@@ -25,7 +28,11 @@ class Dashboard extends BaseController
 
         $perCategory = $db->table('categories c')
             ->select('c.id, c.name, c.icon')
-            ->where('c.is_active', 1)->orderBy('c.name')->get()->getResultArray();
+            ->where('c.is_active', 1)->orderBy('c.name');
+        if (($acl = service('auth')->access())->restricted()) {
+            $acl->viewIds() === [] ? $perCategory->where('1 = 0', null, false) : $perCategory->whereIn('c.id', $acl->viewIds());
+        }
+        $perCategory = $perCategory->get()->getResultArray();
 
         $counts = $visible()->select('f.category_id, COUNT(*) AS n')->groupBy('f.category_id')->get()->getResultArray();
         $counts = array_column($counts, 'n', 'category_id');
@@ -51,7 +58,7 @@ class Dashboard extends BaseController
             'recent'      => $recent,
             'logs'        => $logs,
             'userCount'   => $auth->can('users.manage') ? $db->table('users')->countAllResults() : null,
-            'catCount'    => $db->table('categories')->where('is_active', 1)->countAllResults(),
+            'catCount'    => count($perCategory),
         ]);
     }
 }

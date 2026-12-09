@@ -17,10 +17,11 @@ $admin = [
     ['roles', 'Peran & Hak Akses', 'bi-shield-lock', 'roles.manage'],
     ['logs', 'Log Aktivitas', 'bi-clock-history', 'logs.view'],
     ['backups', 'Backup & Pulihkan', 'bi-database-down', 'backup.manage,backup.restore'],
+    ['settings', 'Pengaturan', 'bi-gear', 'settings.manage'],
 ];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-default-theme="<?= esc($cfg->defaultTheme, 'attr') ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,8 +30,23 @@ $admin = [
     <meta name="csrf-name" content="<?= esc(csrf_token(), 'attr') ?>">
     <meta name="csrf-header" content="<?= esc(config('Security')->headerName, 'attr') ?>">
     <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#0f2a47">
+    <?php if ($cfg->pwaEnabled): ?>
+    <link rel="manifest" href="<?= base_url('manifest.webmanifest') ?>">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="<?= esc($cfg->appName, 'attr') ?>">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <?php endif; ?>
+    <meta name="pwa-enabled" content="<?= $cfg->pwaEnabled ? '1' : '0' ?>">
+    <meta name="sw-url" content="<?= esc(base_url('sw.js'), 'attr') ?>">
+    <script src="<?= asset_url('js/theme-init.js') ?>"></script>
     <title><?= esc($this->renderSection('title') ?: 'Halaman') ?> · <?= esc($cfg->appName) ?></title>
-    <link rel="icon" href="<?= base_url('favicon.ico') ?>">
+    <link rel="icon" href="<?= base_url('favicon.ico') ?>" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= asset_url('icons/favicon-32.png') ?>">
+    <link rel="icon" type="image/png" sizes="16x16" href="<?= asset_url('icons/favicon-16.png') ?>">
+    <link rel="apple-touch-icon" href="<?= asset_url('icons/apple-touch-icon.png') ?>">
     <link rel="stylesheet" href="<?= asset_url('vendor/nunito/nunito.css') ?>">
     <link rel="stylesheet" href="<?= asset_url('vendor/bootstrap/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= asset_url('vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
@@ -43,7 +59,7 @@ $admin = [
     <aside class="sidebar" id="sidebar">
         <a class="brand" href="<?= esc($me ? service('auth')->homeUrl() : site_url('login'), 'attr') ?>">
             <span class="brand-mark"><i class="bi bi-archive"></i></span>
-            <span><span class="brand-name d-block"><?= esc($cfg->appName) ?></span><span class="brand-sub">Repositori Berkas</span></span>
+            <span><span class="brand-name d-block"><?= esc($cfg->appName) ?></span><span class="brand-sub"><?= esc($cfg->appTagline) ?></span></span>
         </a>
         <nav class="nav flex-column">
             <div class="nav-caption">Menu</div>
@@ -71,6 +87,8 @@ $admin = [
         <header class="topbar">
             <button class="btn btn-outline-secondary d-lg-none" id="sidebar-toggle" type="button" aria-label="Menu"><i class="bi bi-list"></i></button>
             <div class="me-auto text-muted small d-none d-md-block"><i class="bi bi-calendar3 me-1"></i><?= esc(date('d/m/Y')) ?></div>
+            <button class="btn btn-outline-secondary btn-sm d-none" id="pwa-install" type="button"><i class="bi bi-download me-1"></i>Pasang aplikasi</button>
+            <?= view('partials/theme_toggle') ?>
             <div class="dropdown">
                 <button class="btn p-0 border-0 d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" type="button">
                     <span class="text-end d-none d-sm-block lh-sm">
@@ -107,6 +125,8 @@ $admin = [
 <script src="<?= asset_url('vendor/datatables/dataTables.min.js') ?>"></script>
 <script src="<?= asset_url('vendor/datatables/dataTables.bootstrap5.min.js') ?>"></script>
 <script src="<?= asset_url('vendor/sweetalert2/sweetalert2.min.js') ?>"></script>
+<script src="<?= asset_url('js/theme.js') ?>"></script>
+<script src="<?= asset_url('js/pwa.js') ?>"></script>
 <script src="<?= asset_url('js/app.js') ?>"></script>
 <?= $this->renderSection('scripts') ?>
 </body>

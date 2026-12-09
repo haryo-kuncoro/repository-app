@@ -3,7 +3,7 @@ $cfg = config('Repository');
 $old = (string) session()->getFlashdata('old_username');
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-default-theme="<?= esc($cfg->defaultTheme, 'attr') ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,8 +11,23 @@ $old = (string) session()->getFlashdata('old_username');
     <meta name="csrf-name" content="<?= esc(csrf_token(), 'attr') ?>">
     <meta name="csrf-header" content="<?= esc(config('Security')->headerName, 'attr') ?>">
     <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#0f2a47">
+    <?php if ($cfg->pwaEnabled): ?>
+    <link rel="manifest" href="<?= base_url('manifest.webmanifest') ?>">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="<?= esc($cfg->appName, 'attr') ?>">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <?php endif; ?>
+    <meta name="pwa-enabled" content="<?= $cfg->pwaEnabled ? '1' : '0' ?>">
+    <meta name="sw-url" content="<?= esc(base_url('sw.js'), 'attr') ?>">
+    <script src="<?= asset_url('js/theme-init.js') ?>"></script>
     <title>Masuk · <?= esc($cfg->appName) ?></title>
-    <link rel="icon" href="<?= base_url('favicon.ico') ?>">
+    <link rel="icon" href="<?= base_url('favicon.ico') ?>" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= asset_url('icons/favicon-32.png') ?>">
+    <link rel="icon" type="image/png" sizes="16x16" href="<?= asset_url('icons/favicon-16.png') ?>">
+    <link rel="apple-touch-icon" href="<?= asset_url('icons/apple-touch-icon.png') ?>">
     <link rel="stylesheet" href="<?= asset_url('vendor/nunito/nunito.css') ?>">
     <link rel="stylesheet" href="<?= asset_url('vendor/bootstrap/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= asset_url('vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
@@ -21,6 +36,7 @@ $old = (string) session()->getFlashdata('old_username');
 </head>
 <body>
 <div class="auth-wrap">
+    <button class="btn btn-sm btn-light theme-fab" id="theme-cycle" data-theme-cycle type="button" aria-label="Ganti tema" title="Ganti tema (terang/gelap/otomatis)"><i class="bi bi-circle-half" id="theme-ico"></i></button>
     <div class="card auth-card">
         <div class="row g-0">
             <div class="col-lg-5 d-none d-lg-block">
@@ -99,5 +115,7 @@ $old = (string) session()->getFlashdata('old_username');
 <?php elseif ($captcha['driver'] === 'turnstile'): ?>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <?php endif; ?>
+<script src="<?= asset_url('js/theme.js') ?>"></script>
+<script src="<?= asset_url('js/pwa.js') ?>"></script>
 </body>
 </html>

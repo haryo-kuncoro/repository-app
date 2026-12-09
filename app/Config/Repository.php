@@ -19,9 +19,22 @@ class Repository extends BaseConfig
     // ------------------------------------------------------------------
     public string $appName     = 'E-Repository';
     public string $institution = 'Nama Institusi Anda';
+    public string $appTagline  = 'Repositori Berkas';
+
+    // ------------------------------------------------------------------
+    // Tampilan, PWA, sesi (dapat diubah dari menu Pengaturan)
+    // ------------------------------------------------------------------
+    /** Tema bawaan: auto (ikuti perangkat) | light | dark. */
+    public string $defaultTheme = 'auto';
+    public bool $pwaEnabled     = true;
+
+    /** Keluar otomatis bila tidak aktif selama N menit. */
+    public int $sessionIdleMinutes = 120;
+    /** Wajib login ulang setelah N jam sejak login (0 = tanpa batas). */
+    public int $sessionMaxHours = 24;
 
     /** Versi aplikasi (dicatat di backup; backup dari versi lebih baru ditolak). */
-    public string $appVersion = '1.2.0';
+    public string $appVersion = '1.3.1';
 
     // ------------------------------------------------------------------
     // Backup & pemulihan
@@ -123,6 +136,14 @@ class Repository extends BaseConfig
         'cpl', 'pif', 'lnk', 'jar', 'ps1', 'reg', 'sh', 'asp', 'aspx', 'jsp',
         'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar',
     ];
+
+    public function __construct()
+    {
+        parent::__construct(); // default kode + .env
+
+        // Pengaturan dari menu Pengaturan (tabel `settings`) menimpa default/.env.
+        \App\Libraries\SettingsManager::applyTo($this);
+    }
 
     /** Pilihan visibilitas berkas. */
     public array $visibilities = [
