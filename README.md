@@ -310,6 +310,7 @@ INSERT INTO permissions (name, label, group_name) VALUES ('settings.manage', 'Me
 Pastikan tipe kolom `id` sama dengan skema Anda (lihat `database/repository.sql`). Super Admin otomatis memiliki permission baru.
 
 ## Riwayat versi
+* **1.5.1** — perbaikan cache-busting aset (versi `?v=` sebelumnya tidak pernah terisi sehingga CSS/JS/favicon lama bisa tertahan di cache browser/CDN/Nginx hosting).
 * **1.5.0** — tampilan berkas langsung tanpa unduh: viewer tertanam di halaman detail (gambar, PDF, TXT/CSV), tombol **Lihat** (tab baru) di detail & daftar berkas; berkas terkarantina tidak dapat ditampilkan.
 * **1.4.0** — migrasi database otomatis setelah upload versi baru (`UpgradeFilter`, `Upgrader`), kartu status & tombol di Pengaturan, sinkron permission aman.
 * **1.3.1** — favicon disamakan dengan ikon PWA (ICO multi-ukuran + PNG).

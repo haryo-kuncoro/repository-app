@@ -24,7 +24,7 @@ $old = (string) session()->getFlashdata('old_username');
     <meta name="sw-url" content="<?= esc(base_url('sw.js'), 'attr') ?>">
     <script src="<?= asset_url('js/theme-init.js') ?>"></script>
     <title>Masuk · <?= esc($cfg->appName) ?></title>
-    <link rel="icon" href="<?= base_url('favicon.ico') ?>" sizes="any">
+    <link rel="icon" href="<?= root_asset_url('favicon.ico') ?>" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="<?= asset_url('icons/favicon-32.png') ?>">
     <link rel="icon" type="image/png" sizes="16x16" href="<?= asset_url('icons/favicon-16.png') ?>">
     <link rel="apple-touch-icon" href="<?= asset_url('icons/apple-touch-icon.png') ?>">

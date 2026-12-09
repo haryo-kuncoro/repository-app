@@ -133,13 +133,32 @@ if (! function_exists('initials')) {
 }
 
 if (! function_exists('asset_url')) {
-    /** URL aset publik dengan cache-busting berdasarkan waktu modifikasi file. */
+    /**
+     * URL aset publik (relatif terhadap public/assets/) dengan cache-busting otomatis.
+     * Versi = hash(versi aplikasi + waktu ubah + ukuran), sehingga berubah setiap upload versi baru
+     * walau waktu modifikasi berkas tidak berubah (mis. hasil ekstrak zip di hosting).
+     */
     function asset_url(string $path): string
     {
-        $file    = FCPATH . ltrim($path, '/');
-        $version = is_file($file) ? '?v=' . filemtime($file) : '';
+        static $app = null;
+        $app ??= config(\Config\Repository::class)->appVersion;
+        $rel     = ltrim($path, '/');
+        $file    = FCPATH . 'assets/' . $rel;
+        $version = is_file($file) ? '?v=' . substr(md5($app . '|' . filemtime($file) . '|' . filesize($file)), 0, 10) : '?v=' . rawurlencode($app);
 
-        return base_url('assets/' . ltrim($path, '/')) . $version;
+        return base_url('assets/' . $rel) . $version;
+    }
+}
+
+if (! function_exists('root_asset_url')) {
+    /** URL berkas di root public/ (mis. favicon.ico) dengan cache-busting yang sama. */
+    function root_asset_url(string $file): string
+    {
+        $app  = config(\Config\Repository::class)->appVersion;
+        $path = FCPATH . ltrim($file, '/');
+        $ver  = is_file($path) ? substr(md5($app . '|' . filemtime($path) . '|' . filesize($path)), 0, 10) : rawurlencode($app);
+
+        return base_url(ltrim($file, '/')) . '?v=' . $ver;
     }
 }
 
