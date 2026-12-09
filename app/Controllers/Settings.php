@@ -22,8 +22,29 @@ class Settings extends BaseController
             'stored'  => SettingsManager::stored(),
             'hasSecret' => (SettingsManager::stored()['captchaSecretKey'] ?? '') !== '' || config(\Config\Repository::class)->captchaSecretKey !== '',
             'scanner' => (new VirusScanner($cfg))->describe(),
+            'upgrade' => \App\Libraries\Upgrader::status(),
+            'cfgVersion' => $cfg->appVersion,
             'phpLimit' => $this->phpUploadLimitKb(),
         ]);
+    }
+
+    public function upgrade()
+    {
+        $res = \App\Libraries\Upgrader::run(true);
+        switch ($res['state']) {
+            case 'upgraded':
+                log_activity('db_upgrade', mb_substr('Migrasi database dijalankan: ' . implode(', ', $res['migrated']), 0, 255));
+
+                return $this->flash('settings', 'success', count($res['migrated']) . ' migrasi berhasil dijalankan.');
+            case 'current':
+                return $this->flash('settings', 'info', 'Skema database sudah terkini.');
+            case 'busy':
+                return $this->flash('settings', 'warning', 'Pembaruan sedang berjalan di proses lain. Coba lagi sebentar.');
+            default:
+                log_activity('db_upgrade_failed', 'Pembaruan database gagal (lihat writable/logs)');
+
+                return $this->flash('settings', 'error', 'Pembaruan database gagal. Lihat berkas log di writable/logs.');
+        }
     }
 
     public function save()

@@ -289,8 +289,18 @@ INSERT INTO permissions (name, label, group_name) VALUES
 ```
 Super Admin otomatis memiliki keduanya.
 
-### Upgrade dari 1.2.x ke 1.3.0
-Timpa berkas (kecuali `.env`), jalankan `php spark migrate` (tabel `settings`, `user_category_access`, kolom `users.category_scope`) lalu `php spark db:seed InitialSeeder` untuk permission baru. Tanpa SSH, impor lewat phpMyAdmin:
+### Upgrade versi berikutnya (otomatis, tanpa `php spark migrate`)
+Mulai 1.4.0, cukup **timpa berkas (kecuali `.env`) lalu buka aplikasi**. Pada kunjungan pertama, skema database diperbarui otomatis:
+* hanya migrasi yang ada di berkas aplikasi dan belum tercatat yang dijalankan, plus penambahan permission baru ke Super Admin (peran lain & akun tidak diubah, seeder penuh **tidak** dijalankan);
+* aman terhadap kunjungan bersamaan (hanya satu proses yang memigrasi; lainnya melihat halaman "sedang diperbarui" 503);
+* bila gagal: halaman 503 netral ke pengunjung, detail di `writable/logs`, dicoba ulang maksimal 1× per menit;
+* status & tombol manual: **Pengaturan → Pembaruan Database**; matikan dengan `repository.autoMigrate = false` di `.env` (atau di Pengaturan) bila ingin tetap manual (`php spark migrate`);
+* setelah **pemulihan backup lama**, skema juga disesuaikan otomatis;
+* hanya untuk instalasi yang sudah ada. Instalasi baru tetap mengimpor `database/repository.sql`.
+Tetap disarankan membuat **backup** sebelum upgrade.
+
+### Upgrade dari 1.2.x ke 1.3.0 (manual)
+Dari 1.2.x ke 1.3.0 (cukup timpa berkas dan buka aplikasi bila sudah 1.4.0+; berikut cara manual): jalankan `php spark migrate` (tabel `settings`, `user_category_access`, kolom `users.category_scope`) lalu `php spark db:seed InitialSeeder` untuk permission baru. Tanpa SSH, impor lewat phpMyAdmin:
 ```sql
 CREATE TABLE settings (k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL, updated_by INT UNSIGNED NULL, updated_at DATETIME NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ALTER TABLE users ADD COLUMN category_scope VARCHAR(12) NOT NULL DEFAULT 'all' AFTER role_id;
@@ -300,6 +310,7 @@ INSERT INTO permissions (name, label, group_name) VALUES ('settings.manage', 'Me
 Pastikan tipe kolom `id` sama dengan skema Anda (lihat `database/repository.sql`). Super Admin otomatis memiliki permission baru.
 
 ## Riwayat versi
+* **1.4.0** — migrasi database otomatis setelah upload versi baru (`UpgradeFilter`, `Upgrader`), kartu status & tombol di Pengaturan, sinkron permission aman.
 * **1.3.1** — favicon disamakan dengan ikon PWA (ICO multi-ukuran + PNG).
 * **1.3.0** — menu Pengaturan (sesi login, nama website, antivirus, keamanan, unggahan), PWA, mode gelap, akses pengguna per kategori (lihat/kelola/semua), deteksi ClamAV diperkuat untuk aaPanel + diagnosa (`repository:scan-check`, tombol *Uji ClamAV*), `repository:settings`.
 * **1.2.0** — backup & pulihkan database + berkas (UI, cron `repository:backup`, `repository:restore`), backup pengaman + rollback otomatis, permission `backup.manage` & `backup.restore`.

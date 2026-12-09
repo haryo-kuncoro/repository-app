@@ -510,6 +510,8 @@ class BackupManager
                 $migrations = \Config\Services::migrations();
                 $migrations->setNamespace('App');
                 $migrated = (bool) $migrations->latest();
+                \App\Libraries\Upgrader::syncPermissions();
+                \App\Libraries\Upgrader::forget();
             } catch (Throwable $e) {
                 $warnings[] = 'Migrasi skema otomatis gagal (' . $e->getMessage() . '). Jalankan: php spark migrate';
             }

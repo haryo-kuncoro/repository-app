@@ -34,13 +34,16 @@ class Repository extends BaseConfig
     public int $sessionMaxHours = 24;
 
     /** Versi aplikasi (dicatat di backup; backup dari versi lebih baru ditolak). */
-    public string $appVersion = '1.3.1';
+    public string $appVersion = '1.4.0';
 
     // ------------------------------------------------------------------
     // Backup & pemulihan
     // ------------------------------------------------------------------
     /** Jumlah backup otomatis (php spark repository:backup) yang disimpan; yang lebih lama dihapus. */
     public int $backupKeepAuto = 7;
+
+    /** Jalankan migrasi database otomatis setelah upload versi baru (tanpa `php spark migrate`). */
+    public bool $autoMigrate = true;
     /** Batas jumlah entri dan total ukuran isi ZIP saat memulihkan (perlindungan zip-bomb). */
     public int $backupMaxEntries = 200000;
     public int $backupMaxTotalMb = 51200;

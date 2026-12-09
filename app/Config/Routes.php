@@ -76,6 +76,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('settings', 'Settings::index', ['filter' => 'perm:settings.manage']);
     $routes->post('settings', 'Settings::save', ['filter' => 'perm:settings.manage']);
     $routes->post('settings/reset', 'Settings::reset', ['filter' => 'perm:settings.manage']);
+    $routes->post('settings/upgrade', 'Settings::upgrade', ['filter' => 'perm:settings.manage']);
     $routes->post('settings/clamav-test', 'Settings::clamavTest', ['filter' => 'perm:settings.manage']);
 
     // Backup & pemulihan

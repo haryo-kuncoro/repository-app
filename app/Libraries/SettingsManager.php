@@ -30,6 +30,7 @@ class SettingsManager
         'upload'     => ['Unggah Berkas', 'bi-cloud-arrow-up'],
         'scan'       => ['Antivirus', 'bi-bug'],
         'backup'     => ['Backup', 'bi-database-down'],
+        'system'     => ['Pembaruan Database', 'bi-arrow-repeat'],
     ];
 
     /** @return array<string, array<string,mixed>> */
@@ -69,6 +70,7 @@ class SettingsManager
             'scanBlockActivePdf'         => ['group' => 'scan', 'type' => 'bool', 'label' => 'Tolak PDF berisi JavaScript / berkas tertanam', 'hint' => ''],
             'scanBlockEncryptedArchives' => ['group' => 'scan', 'type' => 'bool', 'label' => 'Tolak arsip ZIP terenkripsi', 'hint' => ''],
 
+            'autoMigrate' => ['group' => 'system', 'type' => 'bool', 'label' => 'Migrasi database otomatis', 'hint' => 'Setelah Anda mengunggah versi baru, skema database diperbarui otomatis pada kunjungan pertama (tanpa php spark migrate). Disarankan tetap aktif; buat backup sebelum upgrade besar.'],
             'backupKeepAuto' => ['group' => 'backup', 'type' => 'int', 'min' => 1, 'max' => 365, 'label' => 'Jumlah backup otomatis yang disimpan', 'hint' => 'Untuk backup dari cron (php spark repository:backup --auto). Backup manual tidak pernah dihapus otomatis.'],
         ];
     }

@@ -44,6 +44,7 @@ class Filters extends BaseFilters
         'guest'         => GuestFilter::class,
         'perm'          => PermissionFilter::class,
         'security'      => SecurityHeaders::class,
+        'upgrade'       => \App\Filters\UpgradeFilter::class,
         'inputguard'    => InputGuard::class,
     ];
 
@@ -84,6 +85,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
+            'upgrade',   // migrasi database otomatis setelah upload versi baru
             'csrf',
             'invalidchars',
             'inputguard',

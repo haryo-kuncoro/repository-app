@@ -82,6 +82,19 @@ $activeTab = $firstErrorGroup ?? 'general';
                 </div>
             <?php endforeach; ?>
 
+            <?php if ($gk === 'system'): ?>
+                <hr>
+                <div class="alert alert-<?= $upgrade['pending'] === [] ? 'success' : 'warning' ?> mb-3">
+                    <?php if ($upgrade['pending'] === []): ?>
+                        <i class="bi bi-check-circle me-1"></i>Skema database sudah <strong>terkini</strong> (<?= (int) $upgrade['applied'] ?> migrasi tercatat). Versi aplikasi <?= esc($cfgVersion) ?>.
+                    <?php else: ?>
+                        <i class="bi bi-exclamation-triangle me-1"></i><strong><?= count($upgrade['pending']) ?> migrasi belum dijalankan:</strong>
+                        <ul class="mb-0 small"><?php foreach ($upgrade['pending'] as $p): ?><li><code><?= esc($p) ?></code></li><?php endforeach; ?></ul>
+                    <?php endif; ?>
+                </div>
+                <button type="button" class="btn btn-outline-primary" data-post="<?= site_url('settings/upgrade') ?>" data-confirm-title="Jalankan pembaruan database?" data-confirm="Migrasi yang belum dijalankan akan diterapkan. Disarankan membuat backup terlebih dahulu." data-confirm-button="Ya, jalankan"><i class="bi bi-arrow-repeat me-1"></i>Periksa &amp; jalankan sekarang</button>
+            <?php endif; ?>
+
             <?php if ($gk === 'scan'): ?>
                 <hr>
                 <div class="d-flex flex-wrap gap-2 align-items-center">
